@@ -5,6 +5,7 @@ function customTransform(type, rows, inputDelimiter, outputDelimiter) {
     }
     
     let actualDelimiter = outputDelimiter;
+    let tempDelimiter = "&&&";
     if (outputDelimiter === '\\t' || outputDelimiter === '\\t') {
         actualDelimiter = '\t';
     }
@@ -15,8 +16,9 @@ function customTransform(type, rows, inputDelimiter, outputDelimiter) {
             return row.join(actualDelimiter);
         }).join('\n');
     }
+    let rowtype = 'default';
     
-    return rows.map(row => {
+    let ret = rows.map((row, index) => {
         if (!Array.isArray(row)) return '';
         
         console.log(row);
@@ -39,7 +41,9 @@ function customTransform(type, rows, inputDelimiter, outputDelimiter) {
                 quantity = '';
                 isDividend = true;
             }
+            if (index % 2 ===0) {
 
+            }
         } else if (type === 'CHSC') {
         //6/10/26, 6:19:48 PM	JRN	IBM CORP -1.27 US$	$0.00	$0.00	-$1.27	$30,960.13
         //6/10/26, 6:19:48 PM	DOI	Qualified Dividend - IBM CORP 8.45 US$	$0.00	$0.00	$8.45	$30,961.40
@@ -50,7 +54,7 @@ function customTransform(type, rows, inputDelimiter, outputDelimiter) {
             fee = Math.abs(row[3].split('$').join('').split(',').join('').trim());
             if (row[1].trim() === 'DOI' || row[1].trim() === 'JRN') {
                 isDividend = true;
-                ticker = ""; //추출불가 
+                ticker = "TICKER"; //추출불가 
                 dividend = total;
             }
 
@@ -59,14 +63,27 @@ function customTransform(type, rows, inputDelimiter, outputDelimiter) {
         
         console.log(total, actualDelimiter);
         if (isDividend) {
-            return [ticker, '', '', '', '', '', dividend].join(actualDelimiter);
+            if (type === 'IBKR' && index % 2 === 0) { 
+                return [ticker, '', '', '', '', '', dividend].join(actualDelimiter) + "11111";
+            }
+            if (type === 'IBKR' && index % 2 === 1) { 
+                return [ticker, '', '', '', '', '', dividend].join(actualDelimiter) + "22222";
+            }
         } else if (total < 0 ) {
             return [ticker, quantity,'', Math.abs(total), '', fee, '', ''].join(actualDelimiter);
         } else {
             console.log(Math.abs(+total));
             return [ticker,'', quantity , '', Math.abs(total), fee, ''].join(actualDelimiter);
         }
-    }).reverse().join('\n');
+        
+    }).filter(row => !!row).reverse().join('\n').split(tempDelimiter).join('\n');
+
+    if (type === 'IBKR' && ret.includes('11111') && ret.includes('22222')) {
+        console.log('IBKR dividend detected, processing...');
+        console.log('Before processing:', ret);        
+        ret = ret.split('\n').join('').split('11111').map(_=>_.split('22222').reverse().join('\n')).join('\n');
+    }
+    return ret;
 }
 
 // 구분자 감지 함수
